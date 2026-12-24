@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#142c29" />
+    <title>RESUELVE · Cuba en juego</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <a
+      style="
+        color: var(--gold);
+        display: block;
+        text-align: center;
+        padding: 12px;
+      "
+      href="/"
+      >← Jugar online</a
+    >
+    <main id="app" class="app"></main>
+    <div id="modal"></div>
+    <div id="toast" class="toast hidden" role="status"></div>
+    <script src="/game.js"></script>
+    <script>
+      game(document, window);
+    </script>
+  </body>
+</html>
