@@ -22,10 +22,8 @@ import {
   Clock3,
   House,
   Flame,
-  SquareArrowOutUpRight,
   ScrollText,
   ShoppingBag,
-  Skull,
   Lock,
   ArrowLeft,
   Handshake,
@@ -61,6 +59,7 @@ let name = "",
   offset = 0,
   busy = false,
   polling = false,
+  animatingUntil = 0,
   toastTimer,
   pending = "",
   selected = [],
@@ -362,6 +361,8 @@ function game() {
     throwKey = key;
   }
   const rolling = fresh && p.rolls && p.bust;
+  if (fresh && p.rolls && p.dice.length)
+    animatingUntil = performance.now() + 1250;
   const slots = p.dice.length ? p.dice : [1, 5, 3, 4, 2, 6].slice(0, p.count);
   const combo = (id, title, ico) =>
     `<div class="row combo ${p[id] ? "active" : ""}">${icon(ico)}${title} ${pips(s[id])}${icon(p[id] ? Check : Lock)}</div>`;
@@ -411,7 +412,7 @@ async function openRoom(op, data) {
   render(v);
 }
 async function poll() {
-  if (!room || busy || polling) return;
+  if (!room || busy || polling || performance.now() < animatingUntil) return;
   const old = room;
   polling = true;
   try {
@@ -553,6 +554,7 @@ async function action(cmd, el) {
 async function run(fn) {
   if (busy) return;
   busy = true;
+  const wait = setTimeout(() => document.body.classList.add("busy"), 200);
   try {
     await fn();
   } catch (e) {
@@ -564,12 +566,17 @@ async function run(fn) {
       modal.append(err);
     } else toast(e.message);
   } finally {
+    clearTimeout(wait);
+    document.body.classList.remove("busy");
     busy = false;
   }
 }
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-cmd]");
-  if (el) run(() => action(el.dataset.cmd, el));
+  if (el) {
+    if (busy && booting && !invite) firstCommand = el.dataset.cmd;
+    else run(() => action(el.dataset.cmd, el));
+  }
   if (e.target === modal && e.clientX < modal.getBoundingClientRect().left)
     modal.close();
 });
@@ -595,6 +602,8 @@ window.addEventListener("resize", () => {
     if (room?.state) game();
   }, 180);
 });
+let booting = true,
+  firstCommand = "";
 home();
 run(async () => {
   const session = await api("session");
@@ -604,4 +613,7 @@ run(async () => {
     if (name) await openRoom("join", { code: invite });
     else setup("join");
   }
+}).then(() => {
+  booting = false;
+  if (firstCommand && !room) run(() => action(firstCommand));
 });
