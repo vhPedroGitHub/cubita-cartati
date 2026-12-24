@@ -1,5 +1,9 @@
 {
   "framework": null,
+  "buildCommand": "npm run build",
+  "redirects": [
+    { "source": "/local.html", "destination": "/", "permanent": false }
+  ],
   "outputDirectory": "public",
   "headers": [
     {

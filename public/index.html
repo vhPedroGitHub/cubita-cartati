@@ -6,16 +6,27 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#142c29" />
-    <title>RESUELVE · Cuba en juego</title>
+    <meta name="theme-color" content="#101115" />
+    <title>Última Tirada · Dados de supervivencia</title>
+    <meta
+      name="description"
+      content="Una batalla de dados para 2 a 10 jugadores. Tira, equipa y sobrevive en solitario o en pareja."
+    />
+    <link rel="icon" href="/mark.svg" />
+    <link
+      rel="preload"
+      href="/display.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="/style.css" />
-    <link rel="stylesheet" href="/online.css" />
+    <script src="/play.js" defer></script>
   </head>
   <body>
-    <main id="app" class="app"></main>
-    <div id="modal"></div>
-    <div id="toast" class="toast hidden" role="status"></div>
-    <script src="/game.js"></script>
-    <script src="/online.js"></script>
+    <header></header>
+    <main id="main"></main>
+    <dialog aria-labelledby="title"></dialog>
+    <div id="toast" role="status"></div>
   </body>
 </html>

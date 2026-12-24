@@ -1,20 +1,20 @@
-# Resuelve · Cuba en juego
+# Última Tirada
 
-Juego de cartas en español. Cada participante usa su propio navegador. El anfitrión elige personaje, modalidad y meta, comparte el enlace y pulsa **Empezar partida**. Se admiten entre 2 y 12 jugadores individuales o dos equipos de dos. Para jugar por turnos en una pantalla abre `/local.html`.
+Juego web en español para 2 a 10 jugadores. En modo por parejas se necesitan de 4 a 10 personas en número par. El enlace de sala usa el parámetro `?s=CODIGO`. El anfitrión puede ordenar a los jugadores antes de empezar. Las prácticas con bots son independientes del ranking.
 
-## Arquitectura
+## Desarrollo
 
-- `public/game.js` comparte las reglas del HTML original entre el navegador local y el servidor.
-- `api/room.js` procesa peticiones JSON en Vercel. El motor solo entrega a cada jugador su vista. La clave aleatoria de cada navegador se guarda en localStorage y el servidor conserva su huella.
-- Supabase almacena la partida con RLS y sin acceso directo para visitantes. La función SQL compara la versión antes de escribir. Las salas caducan a los siete días sin cambios y se eliminan al crear otra.
-- La sincronización consulta cambios cada tres segundos en primer plano y cada quince en segundo plano. Si alguien pierde el almacenamiento del navegador no puede recuperar el asiento. Las partidas no tienen reemplazo automático de jugadores desconectados.
+Con Node 24, ejecuta `npm ci`, `npm test` y `npm run dev`. El servidor de desarrollo escucha en http://127.0.0.1:3011 y usa un almacén en memoria desechable. Abre perfiles de navegador diferentes para simular varios usuarios.
 
-## Ejecución
+## Infraestructura
 
-Usa Node.js 22 o 24. No requiere dependencias. Ejecuta `node rooms.test.js` para probar sin conexión. Para jugar configura un archivo .env privado con SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY y ROOM_SECRET. Arranca con `node --env-file=.env dev.js` y abre http://localhost:3011 en dos perfiles distintos.
+- Vercel ejecuta `npm run build` y sirve `public`. La función `api/room.js` usa las variables privadas SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY y ROOM_SECRET.
+- En la instancia existente, `schema.sql` corresponde a la instalación anterior. Se conserva el RPC room_sync y se aplica solo `migration.sql`. Para una base vacía se instala primero schema.sql sustituyendo el marcador por SHA-256 de un secreto aleatorio de servidor. Nunca subas la huella real o el secreto al repositorio.
+- El esquema dice_private guarda credenciales scrypt con sal, sesiones de 30 días y contadores. El navegador recibe una cookie HttpOnly. No hay recuperación por correo. Las salas nuevas usan el prefijo D- y el período de caducidad heredado de siete días de inactividad.
+- Cada petición valida la sesión y el estado de la ronda. La versión de la sala evita sobreescrituras. La sentencia que finaliza la partida suma las estadísticas en la misma transacción. Las victorias incluyen las obtenidas en pareja. El ranking de puntos cuenta los puntos guardados, sin descontar las compras.
+- El motor determina los valores con randomInt en el servidor. El cliente simula la caída y las colisiones de los dados con cannon-es, orienta las caras para que coincidan con la tirada y presenta los dados con Three.js. Si WebGL no está disponible, hay controles de texto. El arte de portada se crea con Blender a partir de art/dice.py y se exporta a WebP.
+- Los relojes se comprueban en el servidor cuando llega una petición. Mientras la sala está abierta en primer plano, el navegador consulta el estado cada 1,25 segundos. Si todos se van, no hay un proceso en segundo plano jugando rondas completas en su ausencia.
 
-## Base de datos y despliegue
+## Reglas
 
-El proyecto Supabase resuelve ya tiene aplicada la migración. El ZIP y el repositorio excluyen secretos. Para instalar en otro proyecto genera ROOM_SECRET con `openssl rand -hex 32`, calcula su SHA-256 sin salto de línea y sustituye el marcador REEMPLAZAR_POR_SHA256_DE_ROOM_SECRET de schema.sql antes de aplicarlo. Si necesitas rotar la clave en una instalación existente, ejecuta únicamente la definición de room_sync con CREATE OR REPLACE FUNCTION y la nueva huella. Actualiza la variable solo en el servidor.
-
-En Vercel importa la raíz con el ajuste Other, el directorio público public y las tres variables de servidor. Publica y comprueba la creación de una sala y la incorporación de un segundo jugador. No uses el prefijo de variables públicas para ROOM_SECRET. Antes de una difusión masiva conviene limitar la frecuencia de creación de salas y revisar las cuotas.
+La tabla de Farkle utilizada se puede consultar en Reglas. El juego usa tres unos por 300 puntos. Se suman únicamente combinaciones de una misma tirada. Todos tiran a la vez y disponen de 30 segundos para tirar y 20 para decidir. Una vez cerradas las tiradas, se resuelven las órdenes simultáneas, primero compras y después ataques. Desde la sexta ronda hay daño creciente de tormenta para cerrar partidas defensivas.
