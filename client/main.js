@@ -31,10 +31,14 @@ import {
   Zap,
   RotateCcw,
   Crosshair,
+  SlidersHorizontal,
 } from "lucide";
 import { showDice } from "./dice";
 import {
   scoreRows,
+  defaults,
+  limits,
+  balance,
   score,
   best,
   items,
@@ -125,7 +129,7 @@ function home() {
  </g></svg>
  <img src="/dice.webp" alt="">
  </div></div>
- <footer class="row">${icon(UsersRound)}2–10 jugadores<i></i>${icon(Swords)}Individual o parejas<i></i>${icon(Heart)}100 de vida<div class="stripe"></div></footer>`;
+ <footer class="row">${icon(UsersRound)}2–10 jugadores<i></i>${icon(Swords)}Individual o parejas<i></i>${icon(Heart)}Vida ajustable<div class="stripe"></div></footer>`;
 }
 function auth(signup = false) {
   popup(
@@ -150,7 +154,33 @@ function account() {
       btn("logout", "Cerrar sesión", null, "wide"),
   );
 }
-function setup(cmd) {
+function fields(c) {
+  const number = (k) => {
+    const [title, min, max] = limits[k];
+    return `<label>${title}<input required type="number" inputmode="numeric" name="${k}" min="${min}" max="${max}" value="${c[k]}"></label>`;
+  };
+  const toggle = (k, title, description) =>
+    `<label class="switch"><span>${title}<small>${description}</small></span><input type="checkbox" role="switch" name="${k}" ${c[k] ? "checked" : ""}></label>`;
+  return `<div class="fields"><div class="numbers">${number("hp")}${number("damage")}</div>
+ ${toggle("storm", "Tormenta", "Daño creciente desde la ronda 6.")}
+ ${toggle("dual", "Comprar y atacar", "Una acción de cada tipo si desbloqueas ambas y tienes saldo.")}
+ <b class="timing">Tiempos en segundos</b><div class="numbers">${["roll", "pick", "action", "result"].map(number).join("")}</div>
+ ${btn("reset", "Restablecer valores", RotateCcw, "plain reset")}</div>`;
+}
+function readSettings() {
+  const c = {};
+  for (const k of Object.keys(defaults)) {
+    const input = $('.fields [name="' + k + '"]');
+    c[k] = limits[k] ? input.valueAsNumber : input.checked;
+  }
+  return c;
+}
+function summary(c) {
+  return `<div class="settings-summary"><b>${c.hp} de vida · ${c.damage} de daño</b>
+ <small>${c.storm ? "Con tormenta" : "Sin tormenta"} · ${c.dual ? "Compra y ataque" : "Una acción por ronda"}</small>
+ <small>Lanzar ${c.roll} s · Dados ${c.pick} s · Acción ${c.action} s · Resumen ${c.result} s</small></div>`;
+}
+function setup(cmd, config = defaults) {
   pending = cmd;
   const practice = cmd === "practice";
   if (!practice && !name) return auth(true);
@@ -172,21 +202,23 @@ function setup(cmd) {
  <div class="modes">${btn("solo", "Individual", UserRound, chosenTeam ? "" : "chosen")}${btn("team", "Parejas", UsersRound, chosenTeam ? "chosen" : "")}</div>
  <p>${chosenTeam ? "De 2 a 5 parejas. Si uno cae, ambos quedan fuera." : "De 2 a 10 jugadores. Gana quien quede en pie."}</p>
  ${practice ? `<label>Jugadores, incluyéndote<select id="count">${counts.map((n) => "<option " + (n === 4 ? "selected" : "") + ">" + n + "</option>").join("")}</select></label>` : ""}
+ <details class="setup"><summary>${icon(SlidersHorizontal)} Ajustes de partida ${icon(ChevronRight)}</summary>${fields(config)}</details>
  ${btn("confirm", practice ? "Comenzar práctica" : "Crear sala", ArrowRight, "primary wide")}`,
   );
 }
 function rules() {
+  const c = room?.config || defaults;
   popup(
     "Cómo jugar",
     `
- <p>Sobrevive con 100 de vida. Cada ronda todos tiran a la vez. Los puntos sirven para equiparte y atacar.</p>
+ <p>Sobrevive con ${c.hp} de vida. Cada ronda todos tiran a la vez. Los puntos sirven para equiparte y atacar.</p>
  <details open><summary>Tiradas y puntos</summary>
- <p>Tienes 30 s para lanzar y 20 s para decidir. Selecciona dados que puntúen en esa tirada. Guarda para cobrar o aparta y vuelve a tirar el resto. Si puntúan los seis, vuelves a tener seis dados.</p>
+ <p>Tienes ${c.roll} s para lanzar y ${c.pick} s para elegir dados. Selecciona dados que puntúen en esa tirada. Guarda para cobrar o aparta y vuelve a tirar el resto. Si puntúan los seis, vuelves a tener seis dados.</p>
  <div class="sheet">${scoreRows.map(([a, b]) => `<div class="row between"><span>${a}</span><strong>${b}</strong></div>`).join("")}</div>
  <p>Si nada puntúa, haces farkle. Pierdes lo que arriesgaste esa ronda, pero conservas el saldo y los permisos. Si agotas el tiempo, guardas lo apartado y la mejor selección de tu tirada actual.</p></details>
- <details><summary>Permisos y combate</summary><p>Empiezas con 500 puntos. Al iniciar la partida salen dos combinaciones fijas. Basta con que aparezcan juntos los dos valores en un lanzamiento para habilitar esa acción durante la ronda. No hace falta apartarlos.</p>
+ <details><summary>Permisos y combate</summary><p>Empiezas con 500 puntos. Cada ronda presenta dos combinaciones nuevas de 2, 3 o 4 dados. Consigue todos los valores de una combinación en un mismo lanzamiento para habilitar esa acción. No hace falta apartarlos.</p>
  <p>La misión de cada ronda da otra vía. Puede exigir guardar de 450 a 1000 puntos, hacer farkle o liderar en puntos guardados. Si hay empate positivo, ganan todos los líderes.</p>
- <p>Cuando todos terminen tendrás 20 s para comprar, atacar o pasar en secreto. Si no decides, pasas. Cada ataque hace 24 de daño y cuesta 250 más 100 por nivel de coraza rival y 50 por cada 20 de escudo o fracción. El precio se fija al elegir. Primero se aplican las compras y después todos los ataques, incluso los de quienes caigan.</p></details>
+ <p>Al terminar tus tiradas puedes actuar enseguida. Tienes ${c.action} s por acción. ${c.dual ? "Puedes comprar y atacar una vez cada uno, en cualquier orden, si tienes ambos permisos y saldo." : "Elige una compra o un ataque."} Si pasas o se acaba tu tiempo, se conservan tus elecciones. El premio por liderar se decide al terminar todas las tiradas y da tiempo adicional si abre otra opción. Cada ataque hace ${c.damage} de daño base y cuesta 250 más 100 por nivel de coraza rival y 50 por cada 20 de escudo o fracción. El precio se fija al elegir. Primero se aplican las compras y después todos los ataques, incluso los de quienes caigan.</p></details>
  <details><summary>Arsenal y parejas</summary><p>Si cae uno, quedan fuera los dos. Si ambos atacan al mismo rival, cada golpe hace 6 de daño extra. Cobertura protege a los dos.</p>
  ${Object.values(items)
    .map(
@@ -194,7 +226,7 @@ function rules() {
        `<p><strong>${n} · ${c}</strong> — ${d}${max ? " (máx. " + max + " niveles)" : ""}</p>`,
    )
    .join("")}</details>
- <details><summary>Tormenta y ranking</summary><p>Desde la ronda 6 la tormenta quita 5 de vida a todos, sin escudo, y sube 5 por ronda. Gana la última persona o pareja viva. Si todos caen hay empate.</p><p>Solo cuentan las partidas en línea terminadas. Las victorias incluyen ambos modos. Los puntos son todos los guardados, aunque se gasten. Cada integrante de la pareja ganadora suma una victoria de equipo.</p></details>`,
+ <details><summary>Tormenta y ranking</summary><p>${c.storm ? "Desde la ronda 6 la tormenta quita 5 de vida a todos y sube 5 por ronda. Ignora el escudo." : "La tormenta está desactivada."} El resumen dura ${c.result} s como máximo. Gana la última persona o pareja viva. Si todos caen hay empate.</p><p>Solo cuentan las partidas en línea terminadas. Las victorias incluyen ambos modos. Los puntos son todos los guardados, aunque se gasten. Cada integrante de la pareja ganadora suma una victoria de equipo.</p></details>`,
     "manual",
   );
 }
@@ -242,6 +274,8 @@ function lobby() {
   main.innerHTML = `<section class="panel lobby"><div class="row between"><div class="eyebrow">${team ? "Parejas" : "Individual"} · ${seats.length}/10</div>${btn("leave", "Salir", ArrowLeft, "plain")}</div>
  <h2 class="code">${code}</h2>
  ${btn("copy", "Copiar enlace", Copy, "wide")}
+ ${summary(room.config)}
+ ${!me ? btn("edit", "Editar ajustes", SlidersHorizontal, "plain accent edit") : ""}
  <div class="list">${seats.map((p, i) => `<div class="row rank"><b>${team ? "P" + (1 + Math.floor(i / 2)) : i + 1}</b><span>${p.name}${i === me ? " (tú)" : ""}</span>${!i ? icon(Medal) : team && !me && i > 1 ? btn("swap", "", ChevronUp, "plain", 'aria-label="Subir" data-index="' + i + '"') : ""}</div>`).join("")}</div>
  <p>${team ? "Se necesitan de 2 a 5 parejas completas. " + (!me ? "Usa las flechas para organizar las parejas." : "") : "Mínimo dos jugadores."}</p>
  ${!me ? btn("start", "Empezar partida", Dices, "wide primary", ready ? "" : "disabled") : "<p>El anfitrión iniciará la partida.</p>"}</section>`;
@@ -253,30 +287,34 @@ const pips = (values) =>
       (n) => '<span class="pip">' + String.fromCodePoint(9855 + n) + "</span>",
     )
     .join("");
-const label = (p, s) =>
-  !p.hp
-    ? "Fuera"
-    : s.phase === "action"
-      ? p.planned
-        ? "Listo"
-        : "Decide"
-      : s.phase === "dice"
-        ? p.bust
-          ? "Farkle"
-          : p.stage === "ready"
-            ? "+" + p.earned
-            : "Tirando"
-        : "+" + p.earned;
+const label = (p, s) => {
+  if (!p.hp) return "Fuera";
+  if (["dice", "action"].includes(s.phase)) {
+    if (p.stage === "act") return "Decide";
+    if (p.stage === "ready") return "Listo";
+    return p.stage === "pick" ? "Elige dados" : "Tirando";
+  }
+  return p.bust ? "Farkle" : "+" + p.earned;
+};
 function roster(s, me) {
   return `<aside class="panel"><div class="row between"><b>Jugadores</b><small>${s.players.filter((p) => p.hp).length} en pie</small></div>
  ${s.players
    .map(
      (p) => `<div class="person ${p.hp ? "" : "out"}">
  <div class="row between"><b>${s.team ? '<span class="pair">P' + (p.team + 1) + "</span> " : ""}${p.name}${p.id === me && !room.practice ? " · Tú" : ""}</b><small>${label(p, s)}</small></div>
- <div class="row life"><span style="--hp:${p.hp}%"></span>${p.hp}${p.shield ? icon(Shield) + p.shield : ""}</div></div>`,
+ <div class="row life"><span style="--hp:${(100 * p.hp) / room.config.hp}%"></span>${p.hp}${p.shield ? icon(Shield) + p.shield : ""}</div></div>`,
    )
    .join("")}
  ${btn("history", "Historial", ScrollText, "plain wide")}</aside>`;
+}
+function choices(s, p) {
+  return p.orders
+    .map((o) =>
+      o.id === "attack"
+        ? "Ataque a " + s.players[o.target].name
+        : items[o.id][0],
+    )
+    .join(" · ");
 }
 function decision(s, p) {
   const partner = s.team
@@ -284,7 +322,10 @@ function decision(s, p) {
     : null;
   const canShop = Object.keys(items).some((k) => allowed(s, p, k));
   const canHit = s.players.some((t) => allowed(s, p, "attack", t.id));
-  if (!tab) tab = canHit ? "attack" : "shop";
+  if (!tab || !canShop || !canHit) tab = canHit ? "attack" : "shop";
+  const attacker = p.orders.some((o) => o.id === "sword")
+    ? { ...p, sword: p.sword + 1 }
+    : p;
   const list =
     tab === "attack"
       ? s.players
@@ -292,7 +333,7 @@ function decision(s, p) {
           .map((t) =>
             btn(
               "attack",
-              `<span>${t.name}<small>${t.hp} vida · ${t.shield} escudo · ${damage(p, t)} daño</small></span><b>${price(t)} pts</b>`,
+              `<span>${t.name}<small>${t.hp} vida · ${t.shield} escudo · ${damage(attacker, t, s.config)} daño</small></span><b>${price(t)} pts</b>`,
               Crosshair,
               "option",
               'data-target="' +
@@ -316,7 +357,7 @@ function decision(s, p) {
             ),
           )
           .join("");
-  return `<div class="row between"><h3>Elige una acción</h3>${btn("pass", "Pasar", ChevronRight, "plain")}</div>
+  return `<div class="row between"><h3>${p.orders.length ? "Segunda acción" : s.config.dual && canShop && canHit ? "Primera acción" : "Elige una acción"}</h3>${btn("pass", p.orders.length ? "Terminar" : "Pasar", ChevronRight, "plain")}</div>
  <div class="modes">${btn("attacks", "Atacar", Swords, tab === "attack" ? "chosen" : "", canHit ? "" : "disabled")}${btn("shop", "Comprar", ShoppingBag, tab === "shop" ? "chosen" : "", canShop ? "" : "disabled")}</div>
  ${partner ? '<small class="tactic">' + partner.name + " · " + partner.hp + " de vida · " + partner.shield + " de escudo" + (partner.aim ? " · Apunta a " + partner.aim + " (+6 por golpe si coinciden)" : " · Ataque conjunto +6 por golpe") + "</small>" : ""}
  <div class="options">${list}</div>`;
@@ -332,11 +373,27 @@ function board(s, p) {
   }
   if (!p.hp)
     return "<h2>Fuera de combate</h2><p>Puedes seguir viendo la partida.</p>";
-  if (s.phase === "action" && !p.planned)
-    return `<small>${result}</small>` + decision(s, p);
-  if (s.phase === "action" || p.stage === "ready") {
-    return `<section class="outcome"><div class="eyebrow">${s.phase === "action" ? "Combate" : "Tirada terminada"}</div><h2>${result}</h2>
-  <div>${pips(p.dice)}</div><p>${s.phase === "dice" ? "Los demás siguen tirando." : p.attack || p.shop ? "Tu decisión está cerrada." : "Sin permiso esta ronda."} Esperando al resto…</p></section>`;
+  if (p.stage === "act") {
+    return (
+      `<small>${result}</small>${p.orders.length ? `<div class="receipt">${icon(Check)}${choices(s, p)}</div>` : ""}` +
+      decision(s, p)
+    );
+  }
+  if (p.stage === "ready") {
+    const pending = s.players.filter((t) => t.hp && t.stage !== "ready").length;
+    const leading =
+      s.phase === "dice" &&
+      s.event.kind === "top" &&
+      p.earned > 0 &&
+      (!p.orders.length || (s.config.dual && p.orders.length === 1));
+    const info = p.orders.length
+      ? choices(s, p)
+      : p.attack || p.shop
+        ? "Sin acciones pendientes"
+        : "Sin acciones habilitadas";
+    return `<section class="outcome"><div class="eyebrow">${icon(Check)} Turno listo</div><h2>${result}</h2>
+    <strong>${info}</strong>
+    <p>${leading ? "El premio por liderar se decide al terminar las tiradas. " : ""}${pending === 1 ? "Falta 1 jugador." : "Faltan " + pending + " jugadores."} La ronda avanza automáticamente.</p></section>`;
   }
   const pick = p.stage === "pick";
   const value = score(selected.map((i) => p.dice[i]));
@@ -364,12 +421,13 @@ function game() {
   if (fresh && p.rolls && p.dice.length)
     animatingUntil = performance.now() + 1250;
   const slots = p.dice.length ? p.dice : [1, 5, 3, 4, 2, 6].slice(0, p.count);
+  const cash = ["dice", "action"].includes(s.phase) ? balance(s, p) : p.money;
   const combo = (id, title, ico) =>
-    `<div class="row combo ${p[id] ? "active" : ""}">${icon(ico)}${title} ${pips(s[id])}${icon(p[id] ? Check : Lock)}</div>`;
+    `<div class="row combo ${p[id] ? "active" : ""}"><b>${icon(ico)}${title}${icon(p[id] ? Check : Lock)}</b><span>${pips(s[id])}</span></div>`;
   main.innerHTML = `<section class="arena">
  <div class="row between topbar">${btn("home", "", House, "plain", 'aria-label="Salir"')}<div class="eyebrow">${room.practice ? "Práctica · " : ""}Ronda ${s.round}</div><div class="row clock">${icon(Clock3)}<b id="time"></b></div></div>
- <div class="row status"><b>${p.name}</b><span>${icon(Heart)} ${p.hp}</span><span>${icon(Shield)} ${p.shield}</span><span class="cash">${icon(Coins)} ${fmt(p.money)} pts</span></div>
- <div class="mission">${icon(Target)}${eventText(s.event)}${storm(s.round) ? '<span class="fire">' + icon(Flame) + " −" + storm(s.round) + "</span>" : ""}</div>
+ <div class="row status"><b>${p.name}</b><span>${icon(Heart)} ${p.hp}</span><span>${icon(Shield)} ${p.shield}</span><span class="cash">${icon(Coins)} ${fmt(cash)} pts</span></div>
+ <div class="mission">${icon(Target)}${eventText(s.event, s.config)}${storm(s.round, s.config) ? '<span class="fire">' + icon(Flame) + " −" + storm(s.round, s.config) + "</span>" : ""}</div>
  <div class="row combos">${combo("attack", "Atacar", Swords)}${combo("shop", "Comprar", ShoppingBag)}</div>
  <div class="panel play">${rolling ? '<h3>¡Farkle!</h3><div class="tray" id="tray"></div>' : board(s, p)}</div>
  ${p.hp && s.phase !== "end" ? `<div class="inventory">Filo ${p.sword} · Fortuna ${p.luck} · Coraza ${p.armor}</div>` : ""}
@@ -390,9 +448,15 @@ function game() {
 function clock() {
   if (!room?.state || !$("#time")) return;
   const s = room.state;
-  const until = s.phase === "dice" ? s.players[room.me].until : s.until;
+  const until =
+    s.phase === "result"
+      ? s.until
+      : s.phase === "end"
+        ? 0
+        : s.players[room.me].until;
   const left = Math.max(0, Math.ceil((until - Date.now() - offset) / 1000));
-  $("#time").textContent = until ? left + " s" : "—";
+  $("#time").textContent = until ? (left ? left + " s" : "…") : "—";
+  if (until && !left && !document.hidden) poll();
   $("#time").classList.toggle("urgent", left <= 5 && !!until);
 }
 function render(v) {
@@ -484,13 +548,34 @@ async function action(cmd, el) {
     case "team":
     case "solo":
       chosenTeam = cmd === "team";
-      return setup(pending);
-    case "confirm":
+      return setup(pending, readSettings());
+    case "reset":
+      $(".fields").outerHTML = fields(defaults);
+      break;
+    case "edit":
+      return popup(
+        "Ajustes de sala",
+        fields(room.config) +
+          btn("save", "Guardar ajustes", Check, "primary wide"),
+      );
+    case "save":
+    case "confirm": {
+      const bad = $(".fields input:invalid");
+      if (bad) {
+        if ($("details.setup")) $("details.setup").open = true;
+        bad.reportValidity();
+        return;
+      }
+      const config = readSettings();
+      if (cmd === "save")
+        return openRoom("configure", { code: room.code, config });
       return openRoom("create", {
+        config,
         team: chosenTeam,
         practice: pending === "practice",
         count: Number($("#count")?.value),
       });
+    }
     case "resume":
       return openRoom("join", { code: localStorage.ut_last });
     case "copy":

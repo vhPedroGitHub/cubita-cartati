@@ -17,4 +17,17 @@ Con Node 24, ejecuta `npm ci`, `npm test` y `npm run dev`. El servidor de desarr
 
 ## Reglas
 
-La tabla de Farkle utilizada se puede consultar en Reglas. El juego usa tres unos por 300 puntos. Se suman únicamente combinaciones de una misma tirada. Todos tiran a la vez y disponen de 30 segundos para tirar y 20 para decidir. Una vez cerradas las tiradas, se resuelven las órdenes simultáneas, primero compras y después ataques. Desde la sexta ronda hay daño creciente de tormenta para cerrar partidas defensivas.
+La tabla de Farkle utilizada se puede consultar en Reglas. El juego usa tres unos por 300 puntos. Se suman únicamente combinaciones de una misma tirada. En cada ronda aparecen dos combinaciones de 2, 3 o 4 caras distintas. Cada combinación se consigue con un único lanzamiento. Al acabar sus tiradas, cada jugador puede elegir de inmediato sin esperar a los demás. Si el premio por liderar desbloquea una opción adicional, dispone de tiempo para decidir al cierre de las tiradas.
+
+El anfitrión puede cambiar los ajustes al crear la sala o antes de empezar. La práctica incluye las mismas opciones y la revancha conserva la configuración.
+
+| Ajuste | Inicial | Rango |
+| --- | --- | --- |
+| Vida inicial y máxima | 100 | 25–500 |
+| Daño base | 24 | 10–100 |
+| Lanzar | 30 s | 5–120 s |
+| Elegir dados | 20 s | 5–120 s |
+| Decidir cada acción | 20 s | 5–120 s |
+| Resumen | 6 s | 3–30 s |
+
+La tormenta está activa de forma predeterminada y comienza en la ronda 6. La opción de comprar y atacar en una misma ronda está desactivada de forma predeterminada. Si se activa, cada jugador puede reservar una compra y un ataque en cualquier orden, siempre que tenga permisos y saldo. Al vencer el reloj conserva las decisiones ya tomadas. Las compras se aplican antes de los ataques, que se resuelven simultáneamente.

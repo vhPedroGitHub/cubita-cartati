@@ -7,6 +7,7 @@ require("http")
       let raw = "";
       for await (const part of req) raw += part;
       req.localDb = memory;
+      res.setHeader("Content-Type", "application/json");
       try {
         req.body = JSON.parse(raw);
       } catch {

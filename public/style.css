@@ -925,3 +925,144 @@ dialog .error,
     transform: translateX(100%);
   }
 }
+.setup {
+  border-top: 1px solid var(--stroke);
+  margin-top: 16px;
+}
+.setup summary,
+.combo b,
+.receipt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.setup summary {
+  list-style: none;
+  font-size: 15px;
+}
+.setup summary::-webkit-details-marker {
+  display: none;
+}
+.setup summary svg:last-child {
+  margin-left: auto;
+}
+.setup[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.fields,
+.numbers,
+.settings-summary {
+  display: grid;
+  gap: 12px;
+  margin-top: 15px;
+}
+.numbers {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+.fields input {
+  padding: 9px 11px;
+}
+.fields label {
+  font-size: 13px;
+}
+.switch {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  cursor: pointer;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--stroke);
+}
+.switch small {
+  display: block;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.switch input {
+  appearance: none;
+  position: relative;
+  width: 44px;
+  height: 25px;
+  border-radius: 20px;
+  margin: 0;
+  cursor: pointer;
+  background: #414550;
+  border: none;
+}
+.switch input:before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: white;
+}
+.switch input:checked {
+  background: var(--lime);
+}
+.switch input:checked:before {
+  transform: translateX(19px);
+  background: var(--bg);
+}
+.timing {
+  font-size: 14px;
+}
+.reset,
+.edit {
+  font-size: 13px;
+  min-height: 32px;
+}
+.settings-summary {
+  gap: 4px;
+  font-size: 14px;
+}
+.edit {
+  margin-top: 6px;
+}
+.combo b {
+  gap: 5px;
+}
+.combo > span {
+  display: flex;
+  gap: 3px;
+}
+.receipt {
+  font-size: 14px;
+  color: var(--lime);
+  margin-top: 8px;
+}
+@media (max-width: 680px) {
+  .combos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 10px 0;
+    gap: 6px;
+  }
+  .combo {
+    flex-direction: column;
+    gap: 3px;
+  }
+  .combo .pip {
+    font-size: 25px;
+  }
+  .combo b {
+    font-size: 13px;
+  }
+  .play h3 {
+    font-size: 19px;
+  }
+  .option {
+    padding: 10px 8px;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .option span {
+    overflow-wrap: anywhere;
+  }
+  .play .between .plain {
+    font-size: 14px;
+    gap: 2px;
+  }
+}
